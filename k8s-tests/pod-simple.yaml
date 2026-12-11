@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-crash
+spec:
+  containers:
+    - name: crash-container
+      image: alpine
+      # On demande au container de lancer une commande qui n'existe pas
+      command: ["/bin/sh", "-c", "echo 'Je vais crash'; sleep 2; exit 1"]

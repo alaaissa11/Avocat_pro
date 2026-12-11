@@ -1,4 +1,4 @@
-import { Component, signal, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, signal, ViewChild, ElementRef, AfterViewInit, OnDestroy, NgZone } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
@@ -28,6 +28,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
         <div class="flex items-center gap-3 md:gap-4 flex-shrink-0">
           <div class="hidden md:flex items-center gap-6">
             <a href="#modules" class="text-sm text-slate-500 hover:text-lawyer-primary transition-colors font-medium">Services</a>
+            <a href="#presentation" class="text-sm text-slate-500 hover:text-lawyer-primary transition-colors font-medium">Présentation</a>
             <a href="#expertise" class="text-sm text-slate-500 hover:text-lawyer-primary transition-colors font-medium">Expertise</a>
           </div>
           <a routerLink="/login"
@@ -98,6 +99,74 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
               </div>
             </div>
           }
+        </div>
+      </div>
+    </section>
+
+    <!-- Présentation vidéo -->
+    <section id="presentation" class="relative py-20 md:py-28 bg-lawyer-dark overflow-hidden">
+      <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-lawyer-accent/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-lawyer-primary/40 blur-3xl pointer-events-none"></div>
+
+      <div class="relative w-full px-6">
+        <div class="text-center mb-12">
+          <span class="inline-block text-xs tracking-[0.2em] uppercase font-semibold text-lawyer-accent mb-4 px-4 py-1.5 border border-lawyer-accent/20 rounded-full bg-lawyer-accent/5">En images</span>
+          <h2 class="font-serif text-4xl md:text-5xl font-bold text-white leading-tight">Découvrez <span class="text-lawyer-accent">notre cabinet</span></h2>
+          <p class="text-white/50 text-sm mt-3 max-w-lg mx-auto">Une immersion au cœur de notre savoir-faire, entre tradition et innovation.</p>
+        </div>
+
+        <div class="max-w-5xl mx-auto">
+          <div class="group relative rounded-2xl overflow-hidden bg-black shadow-2xl ring-1 ring-white/10 transition-all duration-700 ease-out"
+               [class.opacity-0]="!videoInView()"
+               [class.translate-y-8]="!videoInView()"
+               [class.opacity-100]="videoInView()"
+               [class.translate-y-0]="videoInView()">
+            <video #showcaseVideo
+                   class="w-full aspect-video object-cover cursor-pointer"
+                   playsinline loop preload="metadata"
+                   [muted]="videoMuted()"
+                   (click)="togglePlay()"
+                   (play)="isPlaying.set(true)"
+                   (pause)="isPlaying.set(false)">
+              <source src="assets/presentation.mp4" type="video/mp4">
+            </video>
+
+            <!-- Liseré doré -->
+            <div class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-lawyer-accent/30"></div>
+
+            <!-- Dégradé au survol -->
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+            <!-- Bouton central (affiché en pause) -->
+            @if (!isPlaying()) {
+              <button (click)="togglePlay()" aria-label="Lire la vidéo"
+                      class="absolute inset-0 m-auto w-16 h-16 flex items-center justify-center rounded-full bg-lawyer-accent/90 text-lawyer-dark shadow-xl backdrop-blur-sm hover:bg-lawyer-accent hover:scale-110 transition-all duration-300">
+                <svg class="w-7 h-7 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            }
+
+            <!-- Contrôles (au survol) -->
+            <div class="absolute bottom-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+              <button (click)="toggleMute()" [attr.aria-label]="videoMuted() ? 'Activer le son' : 'Couper le son'"
+                      class="w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-sm hover:bg-lawyer-accent hover:text-lawyer-dark transition-colors">
+                @if (videoMuted()) {
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707A1 1 0 0112 5v14a1 1 0 01-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 8m0-8l-4 8"/></svg>
+                } @else {
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707A1 1 0 0112 5v14a1 1 0 01-1.707.707L5.586 15z"/></svg>
+                }
+              </button>
+              <button (click)="togglePlay()" [attr.aria-label]="isPlaying() ? 'Mettre en pause' : 'Lire'"
+                      class="w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white/90 backdrop-blur-sm hover:bg-lawyer-accent hover:text-lawyer-dark transition-colors">
+                @if (isPlaying()) {
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                } @else {
+                  <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                }
+              </button>
+            </div>
+          </div>
+
+          <p class="text-center text-xs text-white/30 mt-5">La vidéo se lance automatiquement au défilement — activez le son pour une expérience complète.</p>
         </div>
       </div>
     </section>
@@ -227,24 +296,84 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
     }
   `]
 })
-export class HomeComponent implements AfterViewInit {
+export class HomeComponent implements AfterViewInit, OnDestroy {
   year = new Date().getFullYear();
   navVisible = signal(true);
+  videoInView = signal(false);
+  isPlaying = signal(false);
+  videoMuted = signal(true);
   features: Array<{ safeIcon: SafeHtml; title: string; desc: string; bg: string; color: string }> = [];
 
   @ViewChild('heroVideo') videoRef!: ElementRef<HTMLVideoElement>;
+  @ViewChild('showcaseVideo') showcaseRef!: ElementRef<HTMLVideoElement>;
 
-  constructor(private sanitizer: DomSanitizer) {
+  private observer?: IntersectionObserver;
+
+  constructor(private sanitizer: DomSanitizer, private zone: NgZone) {
     this.initFeatures();
   }
 
   ngAfterViewInit(): void {
-    const video = this.videoRef?.nativeElement;
-    if (video) video.play().catch(() => {});
+    const hero = this.videoRef?.nativeElement;
+    if (hero) hero.play().catch(() => {});
+
+    const showcase = this.showcaseRef?.nativeElement;
+    if (!showcase) return;
+
+    this.observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        this.zone.run(() => {
+          this.videoInView.set(entry.isIntersecting);
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) {
+            video.muted = this.videoMuted();
+            this.playVideo(video);
+          } else {
+            video.pause();
+          }
+        });
+      }
+    }, { threshold: 0.5 });
+
+    this.observer.observe(showcase);
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
   }
 
   toggleNav(): void {
     this.navVisible.update(v => !v);
+  }
+
+  togglePlay(): void {
+    const video = this.showcaseRef?.nativeElement;
+    if (!video) return;
+    if (video.paused) {
+      this.playVideo(video);
+    } else {
+      video.pause();
+    }
+  }
+
+  toggleMute(): void {
+    const video = this.showcaseRef?.nativeElement;
+    if (!video) return;
+    const next = !this.videoMuted();
+    this.videoMuted.set(next);
+    video.muted = next;
+    if (!next) this.playVideo(video);
+  }
+
+  private playVideo(video: HTMLVideoElement): void {
+    const play = video.play();
+    if (play && typeof play.catch === 'function') {
+      play.catch(() => {
+        video.muted = true;
+        this.videoMuted.set(true);
+        video.play().catch(() => {});
+      });
+    }
   }
 
   private initFeatures(): void {
